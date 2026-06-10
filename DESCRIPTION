@@ -1,0 +1,45 @@
+Package: soilML
+Title: Prediction des Proprietes du Sol par Apprentissage Automatique
+Version: 0.1.0
+Authors@R: 
+    person("Votre", "Nom", email = "votre.email@exemple.com",
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0000-0000-0000"))
+Description: Package R pour la cartographie numerique des sols (Digital Soil
+    Mapping) par apprentissage automatique. Fournit des outils pour importer
+    des donnees pedologiques de terrain, charger des covariables environnementales
+    raster (MNT/SRTM, NDVI Sentinel-2, precipitations WorldClim, pente),
+    extraire les valeurs raster aux points de mesure, entrainer un modele
+    Random Forest pour predire le pH, la matiere organique et la texture du sol,
+    evaluer les performances (RMSE, R2, MAE), generer des cartes predictives
+    continues et des cartes d'incertitude, visualiser les resultats et produire
+    des rapports automatiques HTML.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends: 
+    R (>= 4.0.0)
+Imports:
+    randomForest (>= 4.7.0),
+    ggplot2 (>= 3.4.0),
+    dplyr (>= 1.1.0),
+    readr (>= 2.1.0),
+    readxl (>= 1.4.0),
+    stats,
+    utils,
+    grDevices,
+    tools
+Suggests:
+    terra (>= 1.7.0),
+    sf (>= 1.0.0),
+    rmarkdown (>= 2.20),
+    knitr (>= 1.42),
+    testthat (>= 3.0.0),
+    tidyr,
+    corrplot,
+    viridis,
+    gridExtra
+VignetteBuilder: knitr
+URL: https://github.com/votre-username/soilML
+BugReports: https://github.com/votre-username/soilML/issues

@@ -1,0 +1,296 @@
+---
+title: "Introduction a soilML — Cartographie Numerique des Sols"
+author: "soilML"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    fig_width: 7
+    fig_height: 5
+vignette: >
+  %\VignetteIndexEntry{Introduction a soilML}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  warning   = FALSE,
+  message   = FALSE,
+  fig.align = "center"
+)
+library(soilML)
+library(ggplot2)
+```
+
+## Presentation du package
+
+**soilML** est un package R dedie a la **cartographie numerique des sols**
+(*Digital Soil Mapping*, DSM) par apprentissage automatique.
+
+L'approche DSM combine :
+
+- Des **mesures terrain** (pH, matiere organique, texture) en points GPS
+- Des **covariables environnementales** (altitude, NDVI, precipitations, pente)
+  issues de sources satellitaires et modelisees
+- Un **algorithme de machine learning** (Random Forest) pour predire les
+  proprietes du sol en tout point de l'espace
+
+> *"Every soil has a story to tell — soilML helps you read it from space."*
+
+---
+
+## Sources de donnees recommandees
+
+| Covariable | Source | Resolution | Lien |
+|---|---|---|---|
+| **DEM / Altitude** | SRTM (NASA/USGS) | 90m | https://srtm.csi.cgiar.org |
+| **Pente** | Derive du MNT | meme que DEM | `terra::terrain()` |
+| **NDVI** | Sentinel-2 (ESA Copernicus) | 10m | https://scihub.copernicus.eu |
+| **Precipitations** | WorldClim v2.1 | 1 km | https://www.worldclim.org |
+
+---
+
+## Installation
+
+```{r install, eval=FALSE}
+# Depuis GitHub
+remotes::install_github("votre-username/soilML")
+```
+
+---
+
+## Etape 1 — Exploration des donnees
+
+Le package inclut deux datasets d'exemple representatifs de la region de
+**Meknes (Maroc)** :
+
+```{r donnees}
+data(sol_exemple)
+data(ml_dataset)
+
+cat("sol_exemple :", nrow(sol_exemple), "observations,",
+    ncol(sol_exemple), "variables\n")
+cat("ml_dataset  :", nrow(ml_dataset),  "observations,",
+    ncol(ml_dataset),  "variables\n")
+```
+
+```{r apercu}
+head(sol_exemple[, c("id", "longitude", "latitude", "altitude", "pH", "MO")])
+```
+
+### Statistiques descriptives avec `analyser_sol()`
+
+```{r analyse-stats}
+analyse <- analyser_sol(
+  ml_dataset,
+  variables  = c("pH", "MO", "dem", "ndvi", "precipitation"),
+  graphiques = FALSE,
+  verbose    = FALSE
+)
+print(analyse$stats)
+```
+
+### Distribution du pH
+
+```{r distrib-pH, fig.height=4}
+analyse2 <- analyser_sol(sol_exemple, variables = c("pH", "MO"),
+                         verbose = FALSE)
+print(analyse2$graphiques[["pH"]])
+```
+
+### Comparaison par classe texturale
+
+```{r par-texture, fig.height=4.5}
+p_texture <- comparer_par_texture(sol_exemple, variable = "pH")
+print(p_texture)
+```
+
+---
+
+## Etape 2 — Import des donnees terrain
+
+```{r import}
+# Le package inclut le fichier CSV dans inst/extdata/
+fichier_csv <- system.file("extdata", "sol_exemple.csv", package = "soilML")
+res_import  <- import_soil_data(fichier_csv, verbose = TRUE)
+```
+
+```{r import-classe}
+cat("Classe spatial :", class(res_import$spatial)[1], "\n")
+cat("Dimensions     :", nrow(res_import$donnees), "x",
+    ncol(res_import$donnees), "\n")
+```
+
+---
+
+## Etape 3 — Pretraitement
+
+```{r preprocess}
+prep_pH <- preprocess_data(
+  donnees     = ml_dataset,
+  cible       = "pH",
+  ratio_train = 0.8,
+  normaliser  = TRUE,
+  verbose     = TRUE
+)
+```
+
+```{r preprocess-info}
+cat("Predicteurs :", paste(prep_pH$predicteurs, collapse = ", "), "\n")
+cat("Train / Test:", nrow(prep_pH$train), "/", nrow(prep_pH$test), "\n")
+```
+
+---
+
+## Etape 4 — Entrainement du modele Random Forest
+
+```{r train}
+rf_pH <- train_rf_model(
+  prep   = prep_pH,
+  ntree  = 300,
+  verbose = TRUE
+)
+```
+
+```{r train-metrics}
+cat("=== Metriques OOB ===\n")
+print(rf_pH$metriques_oob)
+cat("\n=== Importance des variables ===\n")
+print(rf_pH$importance)
+```
+
+---
+
+## Etape 5 — Evaluation sur le jeu de test
+
+```{r evaluate}
+eval_pH <- evaluate_model(
+  rf_res     = rf_pH,
+  prep       = prep_pH,
+  graphiques = TRUE,
+  verbose    = TRUE
+)
+print(eval_pH$metriques)
+```
+
+### Graphique : Observe vs Predit
+
+```{r obs-pred}
+print(eval_pH$graphiques$obs_pred)
+```
+
+### Graphique : Residus
+
+```{r residus}
+print(eval_pH$graphiques$residus)
+```
+
+---
+
+## Etape 6 — Importance des variables et correlations
+
+```{r compare}
+cmp <- compare_variables(rf_pH, prep_pH, top_n = 4, verbose = FALSE)
+```
+
+```{r importance-plot}
+print(cmp$importance)
+```
+
+```{r correlation-plot}
+print(cmp$correlation)
+```
+
+---
+
+## Etape 7 — Modele pour la Matiere Organique (MO)
+
+Le workflow est identique pour toute propriete du sol numerique :
+
+```{r mo}
+prep_MO <- preprocess_data(ml_dataset, cible = "MO", verbose = FALSE)
+rf_MO   <- train_rf_model(prep_MO, ntree = 300, verbose = FALSE)
+eval_MO <- evaluate_model(rf_MO, prep_MO, graphiques = FALSE, verbose = FALSE)
+
+cat("=== Resultats pour la Matiere Organique ===\n")
+print(eval_MO$metriques)
+```
+
+---
+
+## Etape 8 — Prediction spatiale et incertitude
+
+Quand un `SpatRaster` de covariables est disponible (via [load_covariates()]),
+les fonctions `predict_soil_map()` et `calc_uncertainty()` permettent de
+generer des cartes continues :
+
+```{r spatial-demo, eval=FALSE}
+library(terra)
+
+# Charger les rasters (sources reelles)
+rasters <- load_covariates(
+  c(dem           = "rasters/srtm_meknes.tif",
+    pente         = "rasters/srtm_slope.tif",
+    ndvi          = "rasters/sentinel2_ndvi.tif",
+    precipitation = "rasters/worldclim_prec.tif")
+)
+
+# Prediction
+carte_pH <- predict_soil_map(rf_pH, rasters, prep_pH,
+                             fichier_sortie = "output/pH_carte.tif")
+
+# Incertitude
+unc_pH <- calc_uncertainty(rf_pH, rasters, prep_pH,
+                           fichier_sortie = "output/pH_incertitude.tif")
+
+# Visualisation
+plot_soil_map(carte_pH, titre = "pH du sol predit — Region de Meknes")
+plot_soil_map(unc_pH,   titre = "Incertitude (ecart-type)", palette = "magma")
+```
+
+---
+
+## Etape 9 — Rapport automatique
+
+```{r rapport, eval=FALSE}
+generate_report(
+  eval_res       = eval_pH,
+  rf_res         = rf_pH,
+  prep           = prep_pH,
+  fichier_sortie = "rapport_pH_sol.html",
+  auteur         = "Votre Nom",
+  titre          = "Prediction du pH — Plaine de Meknes"
+)
+```
+
+---
+
+## Resume des fonctions
+
+| Fonction | Description |
+|---|---|
+| `import_soil_data()` | Import CSV/Excel → objet `sf` |
+| `load_covariates()` | Chargement et harmonisation des rasters |
+| `extract_covariates()` | Extraction raster aux points terrain |
+| `preprocess_data()` | Normalisation, split, suppression correlees |
+| `train_rf_model()` | Entrainement Random Forest |
+| `evaluate_model()` | RMSE, R2, MAE + graphiques validation |
+| `predict_soil_map()` | Prediction sur grille raster → GeoTIFF |
+| `calc_uncertainty()` | Carte d'incertitude (SD inter-arbres) |
+| `plot_soil_map()` | Cartes pedologiques (viridis) |
+| `compare_variables()` | Importance + matrice de correlation |
+| `generate_report()` | Rapport HTML/PDF automatise |
+| `analyser_sol()` | **[Extra]** Statistiques descriptives avancees |
+| `comparer_par_texture()` | **[Extra]** Boxplots + test Kruskal-Wallis |
+
+---
+
+## Informations de session
+
+```{r session}
+sessionInfo()
+```
