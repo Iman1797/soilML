@@ -26,7 +26,7 @@
 #' eval_res <- evaluate_model(rf, prep, verbose = FALSE)
 #' generate_report(eval_res, rf, prep,
 #'                 fichier_sortie = "rapport_pH.html",
-#'                 auteur = "Votre Nom")
+#'                 auteur = "Imane Amamou")
 #' }
 #'
 #' @seealso [evaluate_model()], [compare_variables()]
@@ -160,7 +160,7 @@ ggplot(imp_top, aes(x=variable, y=.data[[col_imp]], fill=.data[[col_imp]])) +
 
 ---
 
-*Genere avec [soilML](https://github.com/votre-username/soilML)*
+*Genere avec [soilML](https://github.com/Iman1797/soilML)*
 ',
     titre, auteur, format_sortie,
     cible,
