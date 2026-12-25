@@ -1,196 +1,124 @@
-# soilML 🌱
+# soilML
 
-> **Prediction des Proprietes du Sol par Apprentissage Automatique**  
-> *Cartographie Numerique des Sols avec Random Forest*
+> **Digital soil mapping with machine learning in R**
+> Predicting soil properties (pH, organic matter, texture) with Random Forest
 
 [![R](https://img.shields.io/badge/R-%3E%3D4.0-blue)](https://www.r-project.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 
----
+## Overview
 
-## Description
+**soilML** is an R package for **Digital Soil Mapping (DSM)**. It provides a complete,
+reproducible workflow to predict soil properties from field samples and
+environmental covariates: data import, covariate extraction, preprocessing,
+Random Forest training, evaluation, spatial prediction with uncertainty maps,
+and automatic reporting.
 
-**soilML** est un package R pour la **Cartographie Numerique des Sols (DSM)**
-utilisant le machine learning. Il offre un workflow complet et reproductible
-pour predire les proprietes du sol a partir de donnees terrain et de
-covariables environnementales.
+> **Note on the data.** The example datasets shipped with the package
+> (`sol_exemple`, `ml_dataset`) are **simulated**. They were generated with
+> `data-raw/generate_data.R` to mimic plausible soil conditions in the Meknès
+> plain (Morocco), based on values reported in the literature. They are meant to
+> demonstrate the workflow, not to describe real soils. The functions themselves
+> work with real field data and rasters.
 
-### Proprietes du sol predites
+### Predicted soil properties
 
-| Propriete | Type | Description |
+| Property | Task | Description |
 |---|---|---|
-| **pH** | Regression | pH du sol (eau, 1:2.5) |
-| **MO** | Regression | Matiere organique (%) |
-| **Texture** | Classification | Classe texturale |
+| **pH** | Regression | Soil pH (water, 1:2.5) |
+| **Organic matter (MO)** | Regression | Organic matter content (%) |
+| **Texture** | Classification | Soil texture class |
 
-### Sources de donnees
+### Environmental covariates supported
 
-| Covariable | Source | Acces |
-|---|---|---|
-| Altitude (DEM) | SRTM 90m — NASA/USGS | https://srtm.csi.cgiar.org |
-| Pente | Derivee MNT via terra | `terra::terrain()` |
-| NDVI | Sentinel-2 — ESA Copernicus | https://scihub.copernicus.eu |
-| Precipitations | WorldClim v2.1 | https://www.worldclim.org |
-
----
+| Covariate | Source |
+|---|---|
+| Elevation (DEM) | SRTM 90 m (NASA/USGS) |
+| Slope | Derived from the DEM with `terra::terrain()` |
+| NDVI | Sentinel-2 (ESA Copernicus) |
+| Precipitation | WorldClim v2.1 |
 
 ## Installation
 
 ```r
-# Depuis GitHub (version de developpement)
 # install.packages("remotes")
-remotes::install_github("votre-username/soilML")
+remotes::install_github("Iman1797/soilML")
 ```
 
----
-
-## Demarrage rapide
+## Quick start
 
 ```r
 library(soilML)
 
-# --- 1. Explorer les donnees ---
+# 1. Explore the example data
 data(sol_exemple)
 analyser_sol(sol_exemple, variables = c("pH", "MO"))
 comparer_par_texture(sol_exemple, variable = "pH")
 
-# --- 2. Importer des donnees terrain ---
-sol <- import_soil_data("terrain/sol_meknes.csv")
-
-# --- 3. Pretraitement ---
+# 2. Preprocess (scaling, removal of correlated covariates, train/test split)
 data(ml_dataset)
 prep <- preprocess_data(ml_dataset, cible = "pH")
 
-# --- 4. Entrainement Random Forest ---
+# 3. Train a Random Forest model
 rf <- train_rf_model(prep, ntree = 500)
 
-# --- 5. Evaluation ---
+# 4. Evaluate on the test set (RMSE, R², MAE)
 eval <- evaluate_model(rf, prep)
 print(eval$metriques)
 
-# --- 6. Importance des variables ---
+# 5. Variable importance
 cmp <- compare_variables(rf, prep)
 print(cmp$importance)
 
-# --- 7. Prediction spatiale (avec rasters) ---
-# rasters  <- load_covariates(c(dem="srtm.tif", ndvi="ndvi.tif", ...))
+# 6. Spatial prediction and uncertainty (requires rasters)
+# rasters  <- load_covariates(c(dem = "srtm.tif", ndvi = "ndvi.tif"))
 # carte_pH <- predict_soil_map(rf, rasters, prep)
 # unc_pH   <- calc_uncertainty(rf, rasters, prep)
-# plot_soil_map(carte_pH, titre = "pH predit — Meknes")
+# plot_soil_map(carte_pH, titre = "Predicted pH")
 
-# --- 8. Rapport automatique ---
-# generate_report(eval, rf, prep, fichier_sortie = "rapport_sol.html")
+# 7. Automatic HTML report
+# generate_report(eval, rf, prep, fichier_sortie = "soil_report.html")
 ```
 
----
+## Main functions
 
-## Structure du package
-
-```
-soilML/
-├── R/
-│   ├── soilML-package.R          # Documentation du package
-│   ├── import_soil_data.R        # Import donnees CSV/Excel → sf
-│   ├── load_covariates.R         # Chargement rasters covariables
-│   ├── extract_covariates.R      # Extraction valeurs raster aux points
-│   ├── preprocess_data.R         # Normalisation + split train/test
-│   ├── train_rf_model.R          # Entrainement Random Forest
-│   ├── evaluate_model.R          # RMSE, R2, MAE + graphiques
-│   ├── predict_and_uncertainty.R # Prediction spatiale + incertitude
-│   ├── visualise.R               # Cartes + importance variables
-│   ├── generate_report.R         # Rapport HTML automatique
-│   ├── analyse_sol.R             # [Extra] Stats + comparaison texture
-│   └── data.R                    # Documentation des datasets
-│
-├── data/
-│   ├── sol_exemple.rda           # 150 points sol (Meknes)
-│   └── ml_dataset.rda            # Dataset ML complet
-│
-├── inst/extdata/
-│   ├── sol_exemple.csv           # Fichier CSV exemple
-│   └── ml_dataset.csv            # Dataset CSV complet
-│
-├── tests/testthat/
-│   └── test-soilML.R             # 20 tests unitaires
-│
-├── vignettes/
-│   └── introduction.Rmd          # Vignette complete reproductible
-│
-├── data-raw/
-│   └── generate_data.R           # Script generation des donnees
-│
-├── .github/workflows/
-│   ├── R-CMD-check.yaml          # CI/CD verification package
-│   └── test-coverage.yaml        # Couverture des tests
-│
-├── DESCRIPTION
-├── NAMESPACE
-├── LICENSE
-└── README.md
-```
-
----
-
-## Fonctions du package
-
-### Fonctions principales (workflow DSM)
-
-| Fonction | Description |
+| Function | Purpose |
 |---|---|
-| `import_soil_data()` | Import CSV/Excel, validation, objet `sf` |
-| `load_covariates()` | Chargement et harmonisation rasters |
-| `extract_covariates()` | Extraction raster aux points terrain |
-| `preprocess_data()` | Normalisation, suppression correlees, split |
-| `train_rf_model()` | Entrainement Random Forest |
-| `evaluate_model()` | Metriques de performance sur test |
-| `predict_soil_map()` | Carte predictive spatiale → GeoTIFF |
-| `calc_uncertainty()` | Carte d'incertitude (SD inter-arbres) |
-| `plot_soil_map()` | Visualisation cartes pedologiques |
-| `compare_variables()` | Importance + matrice de correlation |
-| `generate_report()` | Rapport HTML/PDF automatise |
+| `import_soil_data()` | Import CSV/Excel field data, validate it, return an `sf` object |
+| `load_covariates()` | Load and harmonise covariate rasters |
+| `extract_covariates()` | Extract raster values at sampling points |
+| `preprocess_data()` | Scaling, removal of highly correlated variables, train/test split |
+| `train_rf_model()` | Train a Random Forest model |
+| `evaluate_model()` | Compute RMSE, R², MAE and diagnostic plots |
+| `predict_soil_map()` | Produce a continuous prediction map (GeoTIFF) |
+| `calc_uncertainty()` | Uncertainty map (standard deviation across trees) |
+| `plot_soil_map()` | Plot soil maps |
+| `compare_variables()` | Variable importance and correlation matrix |
+| `generate_report()` | Automatic HTML/PDF report |
+| `analyser_sol()` | Descriptive statistics (CV, skewness, histograms) |
+| `comparer_par_texture()` | Boxplots and Kruskal–Wallis test by texture class |
 
-### Fonctionnalites supplementaires
+Function and argument names are in French, as the package was first written for a French-language course.
 
-| Fonction | Description |
-|---|---|
-| `analyser_sol()` | Statistiques descriptives (CV, skewness, histogrammes) |
-| `comparer_par_texture()` | Boxplots + test Kruskal-Wallis par texture |
+## Quality and reproducibility
 
----
+- Unit tests with **testthat** (`tests/testthat/`)
+- Continuous integration with **GitHub Actions**: `R CMD check` and test coverage
+- A reproducible vignette (`vignettes/introduction.Rmd`)
+- The data generation script is kept in `data-raw/`
 
-## Donnees incluses
+## Context
 
-| Dataset | Format | Observations | Description |
-|---|---|---|---|
-| `sol_exemple` | `.rda` + `.csv` | 150 | Points terrain, plaine de Meknes |
-| `ml_dataset` | `.rda` + `.csv` | 150 | Sol + 4 covariables environnementales |
-
----
-
-## Contexte
-
-Package developpe dans le cadre du cours **Introduction a R** (Seance 5 — 
-Creer son package et GitHub) de **Mme Zineb ELGORAI**.
-
-Sujet : *Cartographie numerique des sols par apprentissage automatique*,
-avec application a la region agricole de Meknes (Maroc).
-
----
+Developed as part of the *Introduction to R* course (building an R package and
+publishing it on GitHub) at the Institut Agronomique et Vétérinaire Hassan II, Rabat, Morocco.
 
 ## References
 
-Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5-32.
+- Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5–32.
+- McBratney, A.B., Mendonça Santos, M.L., Minasny, B. (2003). On digital soil mapping. *Geoderma*, 117(1–2), 3–52.
+- Fick, S.E. & Hijmans, R.J. (2017). WorldClim 2: new 1-km spatial resolution climate surfaces. *International Journal of Climatology*, 37(12), 4302–4315.
 
-McBratney, A.B., Mendonca Santos, M.L., Minasny, B. (2003). On digital
-soil mapping. *Geoderma*, 117(1-2), 3-52.
+## License
 
-Fick, S.E. & Hijmans, R.J. (2017). WorldClim 2: new 1-km spatial
-resolution climate surfaces. *International Journal of Climatology*,
-37(12), 4302-4315.
-
----
-
-## Licence
-
-MIT © 2026 — voir [LICENSE](LICENSE)
+MIT © 2026 Imane Amamou. See [LICENSE](LICENSE).

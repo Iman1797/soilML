@@ -1,19 +1,16 @@
 Package: soilML
-Title: Prediction des Proprietes du Sol par Apprentissage Automatique
+Title: Digital Soil Mapping with Machine Learning
 Version: 0.1.0
 Authors@R: 
-    person("Votre", "Nom", email = "votre.email@exemple.com",
-           role = c("aut", "cre"),
-           comment = c(ORCID = "0000-0000-0000-0000"))
-Description: Package R pour la cartographie numerique des sols (Digital Soil
-    Mapping) par apprentissage automatique. Fournit des outils pour importer
-    des donnees pedologiques de terrain, charger des covariables environnementales
-    raster (MNT/SRTM, NDVI Sentinel-2, precipitations WorldClim, pente),
-    extraire les valeurs raster aux points de mesure, entrainer un modele
-    Random Forest pour predire le pH, la matiere organique et la texture du sol,
-    evaluer les performances (RMSE, R2, MAE), generer des cartes predictives
-    continues et des cartes d'incertitude, visualiser les resultats et produire
-    des rapports automatiques HTML.
+    person("Imane", "Amamou", email = "imane.amamou@iav.ac.ma",
+           role = c("aut", "cre"))
+Description: Tools for digital soil mapping with machine learning. Imports
+    field soil data, loads environmental raster covariates (SRTM elevation,
+    slope, Sentinel-2 NDVI, WorldClim precipitation), extracts raster values at
+    sampling points, trains Random Forest models to predict soil pH, organic
+    matter and texture, evaluates them (RMSE, R2, MAE), produces prediction and
+    uncertainty maps, and generates automatic HTML reports. Example datasets
+    are simulated.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -41,5 +38,5 @@ Suggests:
     viridis,
     gridExtra
 VignetteBuilder: knitr
-URL: https://github.com/votre-username/soilML
-BugReports: https://github.com/votre-username/soilML/issues
+URL: https://github.com/Iman1797/soilML
+BugReports: https://github.com/Iman1797/soilML/issues
