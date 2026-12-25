@@ -58,7 +58,7 @@ L'approche DSM combine :
 
 ```{r install, eval=FALSE}
 # Depuis GitHub
-remotes::install_github("votre-username/soilML")
+remotes::install_github("Iman1797/soilML")
 ```
 
 ---
@@ -262,7 +262,7 @@ generate_report(
   rf_res         = rf_pH,
   prep           = prep_pH,
   fichier_sortie = "rapport_pH_sol.html",
-  auteur         = "Votre Nom",
+  auteur         = "Imane Amamou",
   titre          = "Prediction du pH — Plaine de Meknes"
 )
 ```
